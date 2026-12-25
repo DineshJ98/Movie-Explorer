@@ -17,15 +17,14 @@ import {
 import type { TmdbAccount } from '../types/tmdbAuth'
 import { TMDB_UNAUTHORIZED } from '../api/tmdbClient'
 
-/**
- * Auth failures need more specific wording than a generic request failure.
- *
- * These are the three distinct dead ends a user can actually reach during
- * sign-in, and they need different advice. Folding them into the shared
- * `toApiMessage` would collapse a denied approval into "something went wrong",
- * which is the mistake the 401-mapping fix in `authService` already corrected
- * once from the other direction.
- */
+// Auth failures need more specific wording than a generic request failure.
+
+// These are the three distinct dead ends a user can actually reach during
+// sign-in, and they need different advice. Folding them into the shared
+// `toApiMessage` would collapse a denied approval into "something went wrong",
+// which is the mistake the 401-mapping fix in `authService` already corrected
+// once from the other direction.
+
 function toAuthMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : ''
 
@@ -45,13 +44,12 @@ function toAuthMessage(error: unknown): string {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  /**
-   * Read once, lazily, during the first render. localStorage is synchronous and
-   * safe to touch here, and this keeps the "no stored session" case out of an
-   * effect entirely: the initial status is derived, not set. An effect that
-   * only calls setStatus('anonymous') triggers a cascading render that the
-   * react-hooks/set-state-in-effect rule correctly rejects.
-   */
+  // Read once, lazily, during the first render. localStorage is synchronous and
+  // safe to touch here, and this keeps the "no stored session" case out of an
+  // effect entirely: the initial status is derived, not set. An effect that
+  // only calls setStatus('anonymous') triggers a cascading render that the
+  // react-hooks/set-state-in-effect rule correctly rejects.
+
   const [stored] = useState(() => readStoredSession())
 
   const [status, setStatus] = useState<AuthStatus>(stored ? 'loading' : 'anonymous')
@@ -59,9 +57,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  // Revalidate a stored session on mount. The app gates rendering on
-  // `status !== 'loading'`, so a hard refresh on a protected route never
-  // flashes /login before this settles.
   useEffect(() => {
     if (!stored) return
 
@@ -73,9 +68,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const live = await getAccount(stored.session_id, controller.signal)
         if (cancelled) return
 
-        // The stored copy is only a cache. Refresh it so a renamed account or a
-        // new avatar shows up, and so account_id can never drift from the
-        // session that actually authorises the call.
         writeStoredSession({
           session_id: stored.session_id,
           account_id: live.id,
@@ -88,7 +80,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         if (cancelled || controller.signal.aborted) return
 
-        // A revoked or expired session must be forgotten, not retried forever.
         removeStoredSession()
         setError(toAuthMessage(e))
         setStatus('anonymous')
@@ -107,15 +98,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       const requestToken = await createRequestToken()
-      // Full navigation on purpose: this leaves the app for tmdb.org and
-      // cannot be done with the client-side router.
       window.location.assign(buildApprovalUrl(requestToken))
     } catch (e) {
       setError(toAuthMessage(e))
-      // Swallowed rather than rethrown, but the caller needs to know the
-      // navigation never happened so it can re-enable its button. Without this
-      // the user is stuck on a disabled "Redirecting to TMDB" button with no
-      // way to retry.
       throw e
     }
   }, [])
@@ -125,8 +110,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       const newSessionId = await createSession(requestToken)
-      // Resolve the account before persisting, so storage never holds a session
-      // that has not been proven to map to a real account.
       const live = await getAccount(newSessionId)
 
       writeStoredSession({
@@ -148,9 +131,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     const current = sessionId
-    // Clear locally first. A failed revoke must never strand the user in a
-    // half-signed-in state, and the credential is discarded from this app
-    // either way.
     setAccount(null)
     setSessionId(null)
     setStatus('anonymous')

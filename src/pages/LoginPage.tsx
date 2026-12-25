@@ -28,14 +28,11 @@ export default function LoginPage() {
   const handleClick = async () => {
     clearError()
     setStarting(true)
-    // Remember where the user was headed. The router's location.state cannot
-    // survive a full navigation to tmdb.org and back.
     writePendingRedirect(from)
 
     try {
       await beginLogin()
     } catch {
-      // Only reached when the token request failed and no navigation occurred.
       setStarting(false)
     }
   }

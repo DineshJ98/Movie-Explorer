@@ -13,13 +13,12 @@ import { readPendingRedirect, removePendingRedirect } from '../utils/sessionStor
 
 type CallbackState = 'working' | 'denied' | 'failed'
 
-/**
- * Landing route for TMDB's approval redirect.
- *
- * TMDB appends `request_token` plus `approved=true|false`. The user can also
- * simply close the tab, so this page must never assume success and must never
- * leave the user stranded: every path ends in a link back to a working screen.
- */
+// Landing route for TMDB's approval redirect.
+
+// TMDB appends `request_token` plus `approved=true|false`. The user can also
+// simply close the tab, so this page must never assume success and must never
+// leave the user stranded: every path ends in a link back to a working screen.
+
 export default function AuthCallbackPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -28,11 +27,10 @@ export default function AuthCallbackPage() {
   const requestToken = searchParams.get('request_token')
   const approved = searchParams.get('approved')
 
-  /**
-   * Derived during render rather than set from an effect. Both cases are pure
-   * functions of the query string, and setting state for them in the effect
-   * body would cause a cascading render the lint rule rightly rejects.
-   */
+  // Derived during render rather than set from an effect. Both cases are pure
+  // functions of the query string, and setting state for them in the effect
+  // body would cause a cascading render the lint rule rightly rejects.
+
   const isDenied = !requestToken || approved === 'false'
 
   const [failed, setFailed] = useState(false)
@@ -49,14 +47,11 @@ export default function AuthCallbackPage() {
     startedRef.current = true
 
     const run = async () => {
-      // requestToken is non-null whenever !isDenied.
       const ok = await completeLogin(requestToken as string)
       if (!ok) {
         setFailed(true)
         return
       }
-      // Return the user to whatever they were trying to reach before they were
-      // bounced to /login. Falls back to the dashboard.
       const target = readPendingRedirect()
       removePendingRedirect()
       navigate(target ?? '/dashboard', { replace: true })

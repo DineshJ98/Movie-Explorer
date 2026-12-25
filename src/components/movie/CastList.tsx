@@ -22,13 +22,12 @@ interface CastListProps {
   cast: TmdbCastMember[]
 }
 
-/**
- * Horizontally scrolling top cast.
- *
- * Capped at 12 with the remainder summarised, rather than rendering all 76
- * credits a typical film carries. Arrows only render when the row actually
- * overflows, which is measured after layout rather than assumed from a width.
- */
+// Horizontally scrolling top cast.
+
+// Capped at 12 with the remainder summarised, rather than rendering all 76
+// credits a typical film carries. Arrows only render when the row actually
+// overflows, which is measured after layout rather than assumed from a width.
+
 export default function CastList({ cast }: CastListProps) {
   const trackRef = useRef<HTMLDivElement | null>(null)
   const [overflowing, setOverflowing] = useState(false)
@@ -75,7 +74,6 @@ export default function CastList({ cast }: CastListProps) {
           gap: 2,
           overflowX: 'auto',
           scrollSnapType: 'x proximity',
-          // Hide the scrollbar without losing keyboard or trackpad scrolling.
           scrollbarWidth: 'none',
           '&::-webkit-scrollbar': { display: 'none' },
           pb: 0.5,
@@ -106,7 +104,6 @@ export default function CastList({ cast }: CastListProps) {
                     sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   />
                 ) : (
-                  // Many credits have no profile_path. Initials beat a broken image.
                   <Typography variant="caption" color="text.secondary" aria-hidden="true">
                     {initials(member.name)}
                   </Typography>

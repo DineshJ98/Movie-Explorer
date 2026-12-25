@@ -1,10 +1,9 @@
 import Card from '@mui/material/Card'
 import Skeleton from '@mui/material/Skeleton'
 
-/**
- * One shimmer tile, shaped like a real MovieCard so the grid does not reflow
- * when real content replaces it.
- */
+// One shimmer tile, shaped like a real MovieCard so the grid does not reflow
+// when real content replaces it.
+
 function SkeletonTile() {
   return (
     <Card sx={{ border: 'none', boxShadow: 'none' }}>

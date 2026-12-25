@@ -24,20 +24,18 @@ import {
   formatYear,
 } from '../utils/format'
 
-/**
- * Parses the `:id` route param.
- *
- * `Number('')` is 0 and `Number(' 550 ')` is 550, so the string is trimmed and
- * matched against digits before conversion. Without this, `/dashboard/abc`
- * becomes NaN and the service is asked for a movie that cannot exist.
- */
+// Parses the `:id` route param.
+
+// `Number('')` is 0 and `Number(' 550 ')` is 550, so the string is trimmed and
+// matched against digits before conversion. Without this, `/dashboard/abc`
+// becomes NaN and the service is asked for a movie that cannot exist.
+
 function parseId(raw: string | undefined): number | null {
   if (!raw) return null
   const trimmed = raw.trim()
   if (!/^\d+$/.test(trimmed)) return null
 
   const id = Number(trimmed)
-  // TMDB ids are positive; 0 is never a real movie.
   return Number.isInteger(id) && id > 0 ? id : null
 }
 
@@ -45,8 +43,6 @@ function findTrailerKey(movie: TmdbMovieDetail): string | null {
   const videos = movie.videos?.results
   if (!videos) return null
 
-  // Prefer an official trailer, then any trailer. `site` and `type` are optional
-  // in the type but are always present in the videos payload.
   const trailer = videos.find((v) => v.site === 'YouTube' && v.type === 'Trailer' && v.official) ??
     videos.find((v) => v.site === 'YouTube' && v.type === 'Trailer')
   return trailer?.key ?? null
@@ -92,15 +88,10 @@ function MovieDetailsView({ id }: { id: number }) {
 
   return (
     <PageContainer>
-      {/* Backdrop sits full-bleed at the top. It is decorative: the title is
-          repeated as the h1 below, so it is hidden from screen readers. */}
       <Box
         aria-hidden="true"
         sx={{
           position: 'relative',
-          // Full-bleed across the Container's gutter. The negative margin must
-          // track the Container's responsive padding (16px at xs, 24px from sm)
-          // or the backdrop overflows and the page scrolls sideways on mobile.
           mx: { xs: -2, sm: -3 },
           aspectRatio: { xs: '16 / 10', sm: '21 / 9' },
           maxHeight: { xs: 240, sm: 380 },
@@ -112,7 +103,6 @@ function MovieDetailsView({ id }: { id: number }) {
           backgroundPosition: 'center top',
         }}
       >
-        {/* Fade the backdrop into the page so the two edges do not clash. */}
         <Box
           sx={{
             position: 'absolute',
@@ -137,8 +127,6 @@ function MovieDetailsView({ id }: { id: number }) {
           alt={`${movie.title} poster`}
           sx={{
             width: '100%',
-            // Capped so it does not dominate a phone screen, and centred
-            // because the grid column is wider than the cap on mobile.
             maxWidth: { xs: 220, md: 'none' },
             mx: { xs: 'auto', md: 0 },
             aspectRatio: '2 / 3',
@@ -196,7 +184,6 @@ function MovieDetailsView({ id }: { id: number }) {
                 ) : null}
               </>
             ) : (
-              // A 0.0 average means "no votes yet", not a universally panned film.
               <Typography variant="body2" color="text.secondary">
                 Not rated yet
               </Typography>
@@ -233,7 +220,6 @@ function MovieDetailsView({ id }: { id: number }) {
               >
                 <Box
                   component="iframe"
-                  // youtube-nocookie avoids setting tracking cookies until play.
                   src={`https://www.youtube-nocookie.com/embed/${trailerKey}?rel=0`}
                   title={`${movie.title} trailer`}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -279,6 +265,5 @@ export default function MovieDetailsPage() {
     )
   }
 
-  // Separate component so the hook is only ever called with a valid id.
   return <MovieDetailsView id={id} />
 }

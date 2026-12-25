@@ -19,7 +19,6 @@ const router = createBrowserRouter([
     element: <LoginPage />,
   },
   {
-    // Public: TMDB redirects here and it must work before any session exists.
     path: '/auth/callback',
     element: <AuthCallbackPage />,
   },

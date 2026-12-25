@@ -2,12 +2,11 @@ import Box from '@mui/material/Box'
 import Skeleton from '@mui/material/Skeleton'
 import Stack from '@mui/material/Stack'
 
-/**
- * Loading placeholder for the details page.
- *
- * Mirrors the real layout's dimensions (16:9 backdrop, 2:3 poster, fixed
- * height metadata block) so content arriving does not shift the page.
- */
+// Loading placeholder for the details page.
+
+// Mirrors the real layout's dimensions (16:9 backdrop, 2:3 poster, fixed
+// height metadata block) so content arriving does not shift the page.
+
 export function DetailSkeleton() {
   return (
     <Stack spacing={3}>

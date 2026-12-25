@@ -1,11 +1,10 @@
 import Box from '@mui/material/Box'
 import type { ReactNode } from 'react'
 
-/**
- * Fluid grid. `auto-fill` with a `clamp()` minimum means the column count is
- * derived from available width, so the same markup works from a 360px phone to
- * a 4K display with no breakpoint props.
- */
+// Fluid grid. `auto-fill` with a `clamp()` minimum means the column count is
+// derived from available width, so the same markup works from a 360px phone to
+// a 4K display with no breakpoint props.
+
 export default function MovieGrid({ children }: { children: ReactNode }) {
   return (
     <Box

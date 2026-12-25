@@ -21,7 +21,7 @@ export function writeStoredValue(key: string, value: unknown): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value))
   } catch {
-    /* Safari private mode and quota-exceeded both land here. */
+    return
   }
 }
 
@@ -30,6 +30,6 @@ export function removeStoredValue(key: string): void {
   try {
     window.localStorage.removeItem(key)
   } catch {
-    /* nothing actionable */
+    return
   }
 }

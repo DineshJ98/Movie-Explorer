@@ -5,19 +5,17 @@ import Typography from '@mui/material/Typography'
 
 interface ExpandableTextProps {
   text: string
-  /** Line count kept collapsed before the Read more control appears. */
   collapsedLines?: number
   minHeight: number
 }
 
-/**
- * Long prose clamped to a fixed number of lines with a Read more toggle.
- *
- * The toggle is driven by measured overflow rather than by character count, so
- * it only appears when the text is genuinely taller than the collapsed height.
- * A ref callback on the clamped element avoids an extra render, while
- * `useLayoutEffect` re-measures when the text or width changes.
- */
+// Long prose clamped to a fixed number of lines with a Read more toggle.
+
+// The toggle is driven by measured overflow rather than by character count, so
+// it only appears when the text is genuinely taller than the collapsed height.
+// A ref callback on the clamped element avoids an extra render, while
+// `useLayoutEffect` re-measures when the text or width changes.
+
 export default function ExpandableText({
   text,
   collapsedLines = 4,

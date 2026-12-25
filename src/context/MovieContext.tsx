@@ -13,13 +13,10 @@ import type { TmdbMovie } from '../types/tmdb'
 import { useAuth } from './authContextValue'
 import { MovieContext, type LoadStatus, type MovieContextValue } from './movieContextValue'
 
-/** Below this length a query is too broad to be worth a request. */
 const MIN_QUERY_LENGTH = 2
-/** TMDB reports 500 pages for trending; an uncapped loader would run forever. */
 const MAX_PAGES = 10
 
 interface RequestState {
-  /** The term these results belong to. Compared against the active term. */
   term: string
   items: TmdbMovie[]
   page: number
@@ -44,9 +41,6 @@ export function MovieProvider({ children }: { children: ReactNode }) {
 
   const debouncedQuery = useDebounce(query, 400)
   const activeQuery = debouncedQuery.trim()
-  // A query shorter than the minimum is not a search yet. Treat it as no query
-  // at all so trending stays on screen instead of the grid blanking out, and no
-  // request is sent for a one-character term.
   const effectiveQuery = activeQuery.length >= MIN_QUERY_LENGTH ? activeQuery : ''
   const isSearching = effectiveQuery.length > 0
 
@@ -67,8 +61,6 @@ export function MovieProvider({ children }: { children: ReactNode }) {
           ? await searchMovies(term, page, { signal: controller.signal })
           : await getTrending(page, { signal: controller.signal })
 
-      // A newer request started while this one was in flight. Its response
-      // wins, so drop this one rather than overwriting fresher results.
       if (requestId !== requestIdRef.current) return
 
       setResult((prev) => {
@@ -113,9 +105,6 @@ export function MovieProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // Results for a term other than the active one are stale; ignore them rather
-  // than showing the previous search while the new one loads. Memoized so the
-  // identity is stable and consumers' useMemo deps do not fire every render.
   const isFresh = result.term === effectiveQuery
   const trending = useMemo(
     () => (!effectiveQuery && isFresh ? result.items : []),

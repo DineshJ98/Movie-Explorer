@@ -1,12 +1,11 @@
-/**
- * TMDB API v3 response shapes.
- *
- * Every field is optional except `id` and `title` on movie types. TMDB omits
- * fields silently rather than sending nulls, and a naive strict model will
- * throw on a missing `poster_path` at runtime. Verified against live responses
- * on 2026-09-29: a trending page of 20 items, a search result set, a detail
- * payload with `append_to_response=credits,videos`, and a 404.
- */
+// TMDB API v3 response shapes.
+
+// Every field is optional except `id` and `title` on movie types. TMDB omits
+// fields silently rather than sending nulls, and a naive strict model will
+// throw on a missing `poster_path` at runtime. Verified against live responses
+// on 2026-09-29: a trending page of 20 items, a search result set, a detail
+// payload with `append_to_response=credits,videos`, and a 404.
+
 
 export interface TmdbMovie {
   id: number
@@ -22,7 +21,7 @@ export interface TmdbMovie {
   popularity?: number
   adult?: boolean
   video?: boolean
-  /** List endpoints return ids here; the detail endpoint returns objects. */
+  // List endpoints return ids here; the detail endpoint returns objects.
   genre_ids?: number[]
 }
 
@@ -34,7 +33,7 @@ export interface TmdbGenre {
 export interface TmdbCastMember {
   id: number
   name: string
-  /** TMDB returns null, not an empty string, when a character is uncredited. */
+  // TMDB returns null, not an empty string, when a character is uncredited.
   character?: string | null
   profile_path?: string | null
   order?: number
@@ -85,7 +84,7 @@ export interface TmdbMovieDetail extends TmdbMovie {
     poster_path?: string | null
   } | null
   production_companies?: TmdbProductionCompany[]
-  /** Present only when requested via `append_to_response`. */
+  // Present only when requested via `append_to_response`.
   credits?: TmdbCredits
   videos?: { results?: TmdbVideo[] }
 }

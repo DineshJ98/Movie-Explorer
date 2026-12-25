@@ -6,23 +6,22 @@ import { defineConfig, loadEnv } from 'vite'
 
 type TlsFiles = { cert: Buffer; key: Buffer }
 
-/**
- * Local HTTPS exists because of a TMDB limitation, not a project preference.
- *
- * TMDB's edge blocks the approval POST whenever `redirect_to` points at
- * `localhost`:
- *
- *   POST https://www.themoviedb.org/authenticate/<token>/allow  ->  403 CloudFront
- *
- * TMDB staff confirm the block and recommend "a local resolvable domain" for dev.
- * A real hostname is only half the fix, though - the tunnel test showed plain
- * `http://localhost` failing while `https://<real-host>` succeeded, and TMDB's
- * docs ask for HTTPS, so this serves a locally-trusted certificate on a
- * local-resolving domain. Both variables are then satisfied at once.
- *
- * Opt-in, and per machine: cert paths live in the git-ignored `.env.local`, so a
- * fresh clone still runs plain HTTP on `localhost` until someone runs mkcert.
- */
+// Local HTTPS exists because of a TMDB limitation, not a project preference.
+
+// TMDB's edge blocks the approval POST whenever `redirect_to` points at
+// `localhost`:
+
+// POST https://www.themoviedb.org/authenticate/<token>/allow  ->  403 CloudFront
+
+// TMDB staff confirm the block and recommend "a local resolvable domain" for dev.
+// A real hostname is only half the fix, though - the tunnel test showed plain
+// `http://localhost` failing while `https://<real-host>` succeeded, and TMDB's
+// docs ask for HTTPS, so this serves a locally-trusted certificate on a
+// local-resolving domain. Both variables are then satisfied at once.
+
+// Opt-in, and per machine: cert paths live in the git-ignored `.env.local`, so a
+// fresh clone still runs plain HTTP on `localhost` until someone runs mkcert.
+
 function resolveDevTls(env: Record<string, string>): TlsFiles | null {
   const certPath = env.DEV_HTTPS_CERT
   const keyPath = env.DEV_HTTPS_KEY
@@ -56,10 +55,9 @@ function resolveDevTls(env: Record<string, string>): TlsFiles | null {
   }
 }
 
-/**
- * Vite advertises `http://localhost:PORT` on startup, which is exactly the origin
- * TMDB refuses. Name the origin that actually works so it is not a guess.
- */
+// Vite advertises `http://localhost:PORT` on startup, which is exactly the origin
+// TMDB refuses. Name the origin that actually works so it is not a guess.
+
 function devOriginNotice(publicHost: string): Plugin {
   return {
     name: 'dev-origin-notice',
@@ -122,7 +120,7 @@ export default defineConfig(({ command, mode }) => {
       proxy: {
         // The same path the Vercel function answers on, so the client can use one
         // base URL in every environment instead of branching on DEV.
-        //
+
         // The token is injected HERE, server-side, exactly as
         // `api/tmdb/[...path].js` does in production. That is what allows `.env.local`
         // to hold a single unprefixed `TMDB_TOKEN` instead of `VITE_TMDB_TOKEN`,

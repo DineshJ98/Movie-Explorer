@@ -1,12 +1,11 @@
-/**
- * TMDB's image CDN root. Public, unversioned, and stable, so it is safe as a
- * fallback.
- *
- * This module is imported at startup by the poster helpers, so reading the env
- * var unguarded made a missing `VITE_TMDB_IMAGE_BASE` throw during module
- * evaluation and take the whole app down to a blank page. An unset image base
- * should cost broken images, not an unusable UI, so fall back instead.
- */
+// TMDB's image CDN root. Public, unversioned, and stable, so it is safe as a
+// fallback.
+
+// This module is imported at startup by the poster helpers, so reading the env
+// var unguarded made a missing `VITE_TMDB_IMAGE_BASE` throw during module
+// evaluation and take the whole app down to a blank page. An unset image base
+// should cost broken images, not an unusable UI, so fall back instead.
+
 const DEFAULT_IMAGE_BASE = 'https://image.tmdb.org/t/p'
 
 const base = (import.meta.env.VITE_TMDB_IMAGE_BASE || DEFAULT_IMAGE_BASE).replace(/\/+$/, '')
@@ -18,16 +17,15 @@ if (!import.meta.env.VITE_TMDB_IMAGE_BASE) {
   )
 }
 
-/** Sizes TMDB serves for posters. Backdrops use the w* family too. */
+// Sizes TMDB serves for posters. Backdrops use the w* family too.
 export type ImageSize = 'w92' | 'w154' | 'w185' | 'w342' | 'w500' | 'w780' | 'original'
 
-/**
- * Builds a TMDB image URL, or null when there is no path.
- *
- * Returning null rather than a broken URL is deliberate: callers can render a
- * placeholder instead of an image element that fails to load. TMDB omits
- * `poster_path` for catalogue entries with no artwork.
- */
+// Builds a TMDB image URL, or null when there is no path.
+
+// Returning null rather than a broken URL is deliberate: callers can render a
+// placeholder instead of an image element that fails to load. TMDB omits
+// `poster_path` for catalogue entries with no artwork.
+
 export function getImageUrl(path: string | null | undefined, size: ImageSize = 'w500'): string | null {
   if (!path) return null
   return `${base}/${size}${path}`

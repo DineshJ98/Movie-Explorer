@@ -1,10 +1,9 @@
 import { createTheme, type Theme } from '@mui/material/styles'
 
-/**
- * Surfaces are neutral greys. Blue is the only chroma in the theme, reserved
- * for primary actions and active navigation state. No secondary hue: a second
- * accent colour competes with the first and reads as noise on a dense grid.
- */
+// Surfaces are neutral greys. Blue is the only chroma in the theme, reserved
+// for primary actions and active navigation state. No secondary hue: a second
+// accent colour competes with the first and reads as noise on a dense grid.
+
 const palette = {
   light: {
     mode: 'light' as const,

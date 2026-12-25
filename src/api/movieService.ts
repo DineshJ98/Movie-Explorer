@@ -11,13 +11,12 @@ interface RequestOptions {
   signal?: AbortSignal
 }
 
-/**
- * Normalizes TMDB's paged envelope.
- *
- * Note the `results` guard: an empty search returns `total_pages: 1` with zero
- * results (verified live), so `page < total_pages` alone reports `hasMore`
- * when there is nothing to load. TMDB can also omit the array entirely.
- */
+// Normalizes TMDB's paged envelope.
+
+// Note the `results` guard: an empty search returns `total_pages: 1` with zero
+// results (verified live), so `page < total_pages` alone reports `hasMore`
+// when there is nothing to load. TMDB can also omit the array entirely.
+
 function toPagedResult<T>(response: TmdbPagedResponse<T>, requestedPage: number): PagedResult<T> {
   const items = response.results ?? []
   const totalResults = response.total_results ?? items.length

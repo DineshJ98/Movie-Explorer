@@ -5,10 +5,9 @@ import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 
 interface PageContainerProps {
-  /**
-   * Optional: pages that supply their own heading (the details page renders the
-   * movie title as its h1) pass no title and get the container padding only.
-   */
+  // Optional: pages that supply their own heading (the details page renders the
+  // movie title as its h1) pass no title and get the container padding only.
+
   title?: string
   subtitle?: string
   action?: ReactNode

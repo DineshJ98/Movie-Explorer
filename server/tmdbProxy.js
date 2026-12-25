@@ -1,56 +1,53 @@
-/**
- * TMDB proxy, shared by the route handlers in `api/tmdb/`.
- *
- * Purpose: keep `TMDB_TOKEN` out of the client bundle. A `VITE_`-prefixed variable
- * is inlined into the JavaScript at build time and is therefore readable by anyone
- * who views source, so the token used to live in `dist/`. The Vite dev proxy does
- * the same thing locally, which is why development and production behave the same.
- *
- * SCOPE, stated plainly: this hides the *API token*, which grants read-only access
- * to TMDB's public catalogue. It does **not** protect the user's `session_id`, which
- * still travels from the browser through here to TMDB, because the browser is the
- * thing making the call. This is a token-hygiene measure, not a security boundary.
- *
- * WHY EXPLICIT ROUTES INSTEAD OF ONE CATCH-ALL
- *
- * This used to be a single `api/tmdb/[...path].js` catch-all. Vercel built that
- * file as a *single-segment* route, `/api/tmdb/:path`, not the catch-all
- * `/api/tmdb/:path*` the filename asks for. The result was that no multi-segment
- * TMDB path could reach this function at all: `/api/tmdb/account` worked while
- * `/api/tmdb/movie/550` and `/api/tmdb/authentication/token/new` were rejected by
- * the edge before any code ran, which broke sign-in in production only.
- *
- * Encoding the separator as `%2F` slipped past it (`/api/tmdb/movie%2F550` worked),
- * which is a routing accident, not a contract. Depending on it would be fragile.
- *
- * So each endpoint is now its own file under `api/tmdb/`, and the allowlist is
- * structural: there is no handler that can be reached by a path nobody intended,
- * because the router will not build a route for it.
- */
+// TMDB proxy, shared by the route handlers in `api/tmdb/`.
+
+// Purpose: keep `TMDB_TOKEN` out of the client bundle. A `VITE_`-prefixed variable
+// is inlined into the JavaScript at build time and is therefore readable by anyone
+// who views source, so the token used to live in `dist/`. The Vite dev proxy does
+// the same thing locally, which is why development and production behave the same.
+
+// SCOPE, stated plainly: this hides the *API token*, which grants read-only access
+// to TMDB's public catalogue. It does **not** protect the user's `session_id`, which
+// still travels from the browser through here to TMDB, because the browser is the
+// thing making the call. This is a token-hygiene measure, not a security boundary.
+
+// WHY EXPLICIT ROUTES INSTEAD OF ONE CATCH-ALL
+
+// This used to be a single `api/tmdb/[...path].js` catch-all. Vercel built that
+// file as a *single-segment* route, `/api/tmdb/:path`, not the catch-all
+// `/api/tmdb/:path*` the filename asks for. The result was that no multi-segment
+// TMDB path could reach this function at all: `/api/tmdb/account` worked while
+// `/api/tmdb/movie/550` and `/api/tmdb/authentication/token/new` were rejected by
+// the edge before any code ran, which broke sign-in in production only.
+
+// Encoding the separator as `%2F` slipped past it (`/api/tmdb/movie%2F550` worked),
+// which is a routing accident, not a contract. Depending on it would be fragile.
+
+// So each endpoint is now its own file under `api/tmdb/`, and the allowlist is
+// structural: there is no handler that can be reached by a path nobody intended,
+// because the router will not build a route for it.
+
 
 const TMDB_ORIGIN = process.env.TMDB_API_ORIGIN ?? 'https://api.themoviedb.org'
 
-/** `api_key` would let a caller bypass the bearer token; `api_token` is not ours to accept. */
+// `api_key` would let a caller bypass the bearer token; `api_token` is not ours to accept.
 const BLOCKED_QUERY_PARAMS = new Set(['api_key', 'api_token'])
 
-/**
- * Characters allowed in a forwarded resource. TMDB's read API uses lowercase
- * words, digits, `/` and `-` only, so anything else is a bug or an attempt to
- * escape the `/3/` prefix. Rejecting `..` here is the point of the check.
- */
+// Characters allowed in a forwarded resource. TMDB's read API uses lowercase
+// words, digits, `/` and `-` only, so anything else is a bug or an attempt to
+// escape the `/3/` prefix. Rejecting `..` here is the point of the check.
+
 const SAFE_RESOURCE = /^[a-z0-9]+(?:[/-][a-z0-9]+)*$/
 
-/**
- * Build a Vercel handler for exactly one TMDB endpoint.
- *
- * @param {object} spec
- * @param {string[]} spec.methods  HTTP methods this endpoint accepts.
- * @param {string | ((req: object) => string)} spec.resource
- *   The TMDB resource to forward, e.g. `movie/550`. May be a function so a
- *   dynamic route can interpolate its parameter. Either way it is validated
- *   against SAFE_RESOURCE before use.
- * @returns {(req: object, res: object) => Promise<object>}
- */
+// Build a Vercel handler for exactly one TMDB endpoint.
+
+// @param {object} spec
+// @param {string[]} spec.methods  HTTP methods this endpoint accepts.
+// @param {string | ((req: object) => string)} spec.resource
+// The TMDB resource to forward, e.g. `movie/550`. May be a function so a
+// dynamic route can interpolate its parameter. Either way it is validated
+// against SAFE_RESOURCE before use.
+// @returns {(req: object, res: object) => Promise<object>}
+
 export function tmdbRoute({ methods, resource }) {
   return async function handler(req, res) {
     const target = typeof resource === 'function' ? resource(req) : resource

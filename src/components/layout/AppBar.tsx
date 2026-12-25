@@ -116,7 +116,6 @@ export default function AppBarHeader() {
               anchorEl={anchor}
               open={anchor !== null}
               onClose={() => setAnchor(null)}
-              // Anchor to the top-right so the menu does not cover the bar.
               anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
               transformOrigin={{ vertical: 'top', horizontal: 'right' }}
             >
