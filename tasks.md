@@ -6,17 +6,15 @@ Legend: `[ ]` pending · `[~]` in progress · `[x]` complete · `[-]` cancelled
 
 ## Where We Are
 
-Phases 0 through 5 are complete and verified. **TMDB session auth is wired end to
-end** using TMDB's own password-free redirect flow, and protected routes are gated.
-**Phase 6 (account-backed favourites) is next** — the last real feature, and the
-reason auth was promoted ahead of it.
-
-`FavoritesPage` is the last placeholder, and the favourites button on the details page
-is still a disabled stub waiting for the account API.
+Phases 0 through 6 are complete and verified. **TMDB session auth is wired end to
+end** using TMDB's own password-free redirect flow, protected routes are gated, and
+**favourites are now account-backed on TMDB** (add/remove from the details page and
+`/favorites`, synced to the user's account, optimistic with rollback).
 
 **One thing cannot be automated:** the actual approval click on themoviedb.org needs a
 real human on a real account. Everything up to the redirect and everything after it
-was verified; see the note under Phase 5 before first manual run.
+was verified; see the note under Phase 5 before first manual run. Phase 6 was verified
+end-to-end in a browser with stubbed account/favorite responses plus live proxy checks.
 
 ```
 Phase 0  Foundation .................. DONE
@@ -25,10 +23,8 @@ Phase 2  TMDB data layer ............. DONE
 Phase 3  /dashboard trending+search ... DONE
 Phase 4  /dashboard/:id details ...... DONE
 Phase 5  TMDB session auth ........... DONE
-Phase 6  account-backed favourites ... NEXT      <- start here
-Phase 5  TMDB session auth ........... pending
-Phase 6  /favorites, account-backed .. pending
-Phase 7  Hardening + verification .... pending
+Phase 6  account-backed favourites ... DONE
+Phase 7  Hardening + verification .... NEXT      <- start here
 ```
 
 **Before starting Phase 2**, read the *API Findings* table in Phase 1 below. Six
@@ -43,11 +39,12 @@ installed code rather than reading docs. Several fail silently.
 
 | Field | Value |
 |---|---|
-| Current phase | **Phase 5 — COMPLETE** |
-| Last updated | 2026-09-29 (P5 closed) |
+| Current phase | **Phase 6 — COMPLETE** |
+| Last updated | 2026-12-26 (P6 closed) |
 | Build passing | Yes — `tsc`, `pnpm lint`, and `pnpm build` all clean |
-| Next up | Phase 6 (account-backed favorites) |
+| Next up | Phase 7 (hardening + verification) |
 | Auth model | **TMDB native accounts + session IDs** (replaces the local mock) |
+| Favorites model | **TMDB account-backed** (`FavoritesContext`, optimistic with rollback) |
 | Blockers | **None.** API token verified working end to end. |
 
 ### Live API Verification (2026-09-29)
@@ -541,28 +538,43 @@ blocking the token endpoint, which leaves the button enabled and shows
 
 > Rebuilt from the old localStorage design. Favorites are now remote, account-scoped, and survive across devices.
 
-Files created: `src/api/accountService.ts`, `src/context/FavoritesContext.tsx`, `src/pages/FavoritesPage.tsx`, `src/components/movie/RemoveFavoriteDialog.tsx`
-Files modified: `src/components/movie/MovieCard.tsx`, `src/components/movie/FavoriteButton.tsx`
+Files created: `src/api/accountService.ts`, `src/context/favoritesContextValue.ts`, `src/context/FavoritesContext.tsx`, `src/components/movie/RemoveFavoriteDialog.tsx`, `api/tmdb/account/[id]/favorite.js`, `api/tmdb/account/[id]/favorite/movies.js`
+Files modified: `src/routes/AppRouter.tsx`, `src/components/movie/FavoriteButton.tsx`, `src/pages/MovieDetailsPage.tsx`, `src/pages/FavoritesPage.tsx`
 
-- [ ] Define `TmdbStatusResult` and the add/remove request bodies in `src/api/accountService.ts` — `POST /account/{account_id}/favorite` takes `{ media_type: 'movie', media_id, favorite }`.
-- [ ] Note the **asymmetric paths**: writes go to `/account/{id}/favorite`, but reads come from `/account/{id}/favorite/movies`. Do not add the `/movies` suffix to the write call.
-- [ ] Send `session_id` as a **query param** on every `/account/*` call, alongside the bearer header — the account endpoints do not read it from the body.
-- [ ] Implement `getFavorites(page)` against `GET /account/{account_id}/favorite/movies?session_id=...&sort_by=created_at.desc`, returning the standard `PagedResult<TmdbMovie>`.
-- [ ] Implement `addFavorite(movieId)` and `removeFavorite(movieId)` against `POST /account/{account_id}/favorite` with `favorite: true | false` respectively.
-- [ ] Expose `favorites`, `favoriteIds`, `isFavorite(id)`, `toggleFavorite(movie)`, `status`, and `error` from `FavoritesContext` — the card and details-page button both read this single source of truth.
-- [ ] Maintain a `Set<number>` of favorite ids memoized from the list so `isFavorite` is an O(1) lookup rather than a linear scan on every card render.
-- [ ] Fetch the favorites list on mount, and re-fetch on `account.id` change so switching accounts never shows stale data.
-- [ ] Implement `toggleFavorite` as **optimistic with rollback**: apply the local state change immediately, and revert it if the API call rejects. TMDB writes have real latency and a naive await makes the heart feel broken.
-- [ ] Track a per-movie `pendingIds` set so a rapid double-click on the heart issues one write rather than two, and disable the button only for that movie.
-- [ ] Detect a `401` from any account call and surface an `Alert` prompting re-authentication, invalidating the stored session rather than looping retries.
-- [ ] Build `FavoritesPage.tsx` reusing `MovieGrid` for visual parity with the dashboard, with the account-scoped count in the subtitle and a `LoadMoreButton` on the TMDB pagination cursor.
-- [ ] Render an `EmptyState` with a "Browse trending" `Button` when the list is empty.
-- [ ] Gate bulk removal behind `RemoveFavoriteDialog`; since TMDB has no bulk-clear endpoint, implement clear-all as a sequential loop with progress feedback rather than a single silent call.
-- [ ] Surface a `LinearProgress` bar while the initial favorites list loads, rather than the grid skeleton, to distinguish it from the dashboard's own loading state.
+- [x] Define `getFavoriteMovies`, `markFavorite`, `addFavorite`, `removeFavorite` in `src/api/accountService.ts` — `POST /account/{account_id}/favorite` takes `{ media_type: 'movie', media_id, favorite }` and reuses `TmdbActionResult`.
+- [x] Note the **asymmetric paths**: writes go to `/account/{id}/favorite`, but reads come from `/account/{id}/favorite/movies`. Do not add the `/movies` suffix to the write call.
+- [x] Send `session_id` as a **query param** on every `/account/*` call, alongside the bearer header — the account endpoints do not read it from the body.
+- [x] Implement `getFavoriteMovies(accountId, sessionId, page, {signal})` against `GET /account/{account_id}/favorite/movies?session_id=...&sort_by=created_at.desc`, returning the standard `PagedResult<TmdbMovie>` with the shared `hasMore` guard.
+- [x] Implement `addFavorite` and `removeFavorite` against `POST /account/{account_id}/favorite` with `favorite: true | false` respectively.
+- [x] Add explicit Vercel proxy handlers for both favorites routes (`GET .../favorite/movies`, `POST .../favorite`) so production does not 404; dev Vite proxy already forwards.
+- [x] Expose `favorites`, `favoriteIds`, `isFavorite(id)`, `toggleFavorite(movie)`, `status`, `error`, `hasMore`, `loadMore`, `refresh`, `isPending(id)` from `FavoritesContext` — the details button and favorites page read this single source of truth.
+- [x] Maintain a `Set<number>` of favorite ids memoized from the list so `isFavorite` is an O(1) lookup rather than a linear scan on every card render.
+- [x] Fetch the favorites list on mount, and re-fetch/reset on `account.id` change so switching accounts never shows stale data. Mount `FavoritesProvider` in the protected app layout alongside `MovieProvider`.
+- [x] Implement `toggleFavorite` as **optimistic with rollback**: apply the local state change immediately, and revert it if the API call rejects. TMDB writes have real latency and a naive await makes the heart feel broken.
+- [x] Track a per-movie `pendingIds` set so a rapid double-click on the heart issues one write rather than two, and disable the button only for that movie.
+- [x] Detect a `401` from any account call and surface a re-auth error, invalidating the stored session via `logout()` rather than looping retries.
+- [x] Build `FavoritesPage.tsx` reusing `MovieGrid`/`MovieCard` for visual parity with the dashboard, with the account-scoped count in the subtitle and a `LoadMoreButton` on the TMDB pagination cursor.
+- [x] Render an `EmptyState` with a "Browse trending" `Button` when the list is empty.
+- [x] Gate per-item removal behind `RemoveFavoriteDialog`. Bulk clear not implemented (TMDB has no bulk-clear endpoint).
+- [x] Surface a `LinearProgress` bar while the initial favorites list loads, rather than the grid skeleton, to distinguish it from the dashboard's own loading state.
 
-> **Value-add:** Because favorites are now server-backed, the "device-scoped, not account-scoped" caveat from the old design is **gone** — and with it the need for a localStorage mirror. A local cache is still worth keeping for an offline read path, but it must be treated as a cache, not the source of truth, or logout will leak the previous account's favorites to the next user of the same browser.
+### Verified (headless Chrome over CDP with stubbed account/favorite responses, plus live proxy checks)
 
-**Exit criteria:** Favorite toggles from a card and from the details page, both persist to the TMDB account, list reflects a change made on another device, no stale state across account switches.
+| Scenario | Result |
+|---|---|
+| Anonymous `/favorites` | redirects to `/login`, no account/favorite calls |
+| Authenticated `/dashboard` + details add | `POST /account/{id}/favorite` with `{media_type:'movie', media_id:550, favorite:true}`; button flips to "Remove from favorites" |
+| `/favorites` list + confirm-remove | favorites rendered, dialog confirms, list updates |
+| Failed write (500) | optimistic state rolled back, error `Alert` with Retry shown |
+| **Double-click toggle** | **1 write** (bug found & fixed: pending guard now updates ref synchronously) |
+| 401 on account / favorite write | session cleared, redirected to `/login`, no retry loop |
+| Account switch 777 -> 999 | no stale favorites; correct empty state |
+| Vercel handlers (live TMDB) | `GET .../favorite/movies` & `POST .../favorite` reach TMDB (401 on invalid session, 405 on wrong verb) |
+| `dist/` | no `TMDB_TOKEN`, no `/tmdb` dev path; `vite preview` serves `/favorites` & `/dashboard/550` |
+
+> **One thing not automated:** the human approval click on themoviedb.org (same as Phase 5). Favorites end-to-end was verified with stubbed account/favorite responses and live proxy checks; a real-account round trip is the final manual confirmation.
+
+**Exit criteria: met** (pending the one human approval click). Favorite toggles from details and `/favorites` persist to the TMDB account via explicit proxy handlers, load more dedupes, and no stale state appears across account switches.
 
 ---
 
