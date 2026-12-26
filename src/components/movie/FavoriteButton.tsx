@@ -1,24 +1,37 @@
 import Button from '@mui/material/Button'
-import Tooltip from '@mui/material/Tooltip'
+import CircularProgress from '@mui/material/CircularProgress'
+import FavoriteIcon from '@mui/icons-material/Favorite'
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder'
+import type { TmdbMovie } from '../../types/tmdb'
+import { useFavorites } from '../../context/favoritesContextValue'
 
-// Presentational stub for the favourites toggle.
+interface FavoriteButtonProps {
+  movie: Pick<
+    TmdbMovie,
+    'id' | 'title' | 'poster_path' | 'backdrop_path' | 'release_date' | 'vote_average' | 'overview'
+  >
+}
 
-// Intentionally has no click handler. The data source (`FavoritesContext`) does
-// not exist until the auth and favourites phases, and favourites are stored
-// against a TMDB account rather than locally, so wiring this now would mean
-// guessing an API. It is rendered disabled so the page does not ship a control
-// that silently does nothing.
+export default function FavoriteButton({ movie }: FavoriteButtonProps) {
+  const { isFavorite, isPending, toggleFavorite } = useFavorites()
+  const favorite = isFavorite(movie.id)
+  const pending = isPending(movie.id)
 
-export default function FavoriteButton() {
   return (
-    // Tooltip needs an enabled wrapper: disabled buttons emit no pointer events.
-    <Tooltip title="Sign in to save to your favourites">
-      <span>
-        <Button variant="outlined" startIcon={<FavoriteBorderIcon />} disabled>
-          Add to favourites
-        </Button>
-      </span>
-    </Tooltip>
+    <Button
+      variant={favorite ? 'contained' : 'outlined'}
+      color={favorite ? 'error' : 'primary'}
+      startIcon={
+        pending ? <CircularProgress size={16} color="inherit" /> : favorite ? <FavoriteIcon /> : <FavoriteBorderIcon />
+      }
+      disabled={pending}
+      onClick={() => {
+        void toggleFavorite(movie)
+      }}
+      aria-pressed={favorite}
+      aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+    >
+      {favorite ? 'Remove from favorites' : 'Add to favorites'}
+    </Button>
   )
 }

@@ -13,6 +13,7 @@ import CastList from '../components/movie/CastList'
 import { DetailSkeleton } from '../components/movie/DetailSkeleton'
 import EmptyState from '../components/movie/EmptyState'
 import FavoriteButton from '../components/movie/FavoriteButton'
+import { useFavorites } from '../context/favoritesContextValue'
 import { useMovieDetails } from '../hooks/useMovieDetails'
 import type { TmdbMovieDetail } from '../types/tmdb'
 import { getBackdropUrl, getPosterUrl } from '../utils/imageUrl'
@@ -50,6 +51,7 @@ function findTrailerKey(movie: TmdbMovieDetail): string | null {
 
 function MovieDetailsView({ id }: { id: number }) {
   const { movie, status, error, retry } = useMovieDetails(id)
+  const { error: favoritesError, refresh: refreshFavorites } = useFavorites()
 
   if (status === 'loading') {
     return (
@@ -199,7 +201,19 @@ function MovieDetailsView({ id }: { id: number }) {
             </Box>
           ) : null}
 
-          <FavoriteButton />
+          <FavoriteButton movie={movie} />
+          {favoritesError ? (
+            <Alert
+              severity="error"
+              action={
+                <Button color="inherit" size="small" onClick={refreshFavorites}>
+                  Retry
+                </Button>
+              }
+            >
+              {favoritesError}
+            </Alert>
+          ) : null}
 
           <Divider />
 
